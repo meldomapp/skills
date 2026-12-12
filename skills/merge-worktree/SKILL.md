@@ -164,7 +164,7 @@ git status --porcelain | diff - "/tmp/meldom-landing-<slug>.txt"
 git symbolic-ref -q HEAD && git submodule foreach 'git symbolic-ref -q HEAD || echo "DETACHED: $name"'
 ```
 
-Then report: what merged, what was removed, which remote branch went or stayed, and that the main checkout matches its pre-landing state.
+Then report: what merged, what was removed, which remote branch went or stayed, that the main checkout matches its pre-landing state, and every note the ship step gave (a check not run, a failure the base branch has).
 
 ## Local-origin submodules
 

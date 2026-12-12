@@ -67,6 +67,8 @@ Call `ship_review` (`mcp__meldom__ship_review`) instead of running git directly:
 - `baseCommit` — in patch mode, the full HEAD hash used to prepare every file patch. Omit for whole-file review.
 - `message` — the Phase 2 message.
 - `checks` — the Phase 1 validations as rows, e.g. `{ label: 'No secrets detected', passed: true }`, `{ label: 'On a valid branch', passed: true }`. With a proposed rename, add `{ label: 'Rename branch after confirmation: <current> -> <proposed>', passed: true }`; `branch` stays the current name until confirmation.
+  - Add a row for each check you ran on this change (typecheck, lint, tests). `passed: false` means this change broke it, or may have; it holds the card for the person even when they chose automatic approval.
+  - A check you did not run, or a failure you saw on the base branch without this change, is a **note** and never a row: one line in chat before the card and again in the output, saying what and why ("Not run: UI tests, the screen is locked"). Prove a base-branch failure in a checkout that already has the base branch; with none at hand, it stays a failed row.
 - `presets` — `{ push: !"--no-push", brief: "--brief" }`.
 - `branch` / `remote` — the current branch and its remote (`origin` unless the branch tracks another).
 - `root` — the Phase 1 toplevel, the absolute path the `files` paths are relative to.
@@ -122,7 +124,7 @@ This is not a decision and not a licence to ship another way. **Never run `git a
 
 ## Output
 
-`Ship - Done: Committed: <subject> | Pushed: <remote/branch> | Files: N`, or `Ship - Stopped: <reason>`.
+`Ship - Done: Committed: <subject> | Pushed: <remote/branch> | Files: N`, or `Ship - Stopped: <reason>`. Repeat each Phase 3 note under it.
 
 After a successful push, offer to open a PR.
 
