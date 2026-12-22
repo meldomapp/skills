@@ -104,7 +104,8 @@ maintainer-specific rule file names, no harness-specific tool names presented as
 ### 7. Every wait and every read has an end
 
 A wait names one blocking command (`gh pr checks --watch --fail-fast --required`) or one shell loop with an
-interval and a ceiling ("every 30 seconds for up to 30 minutes"), never an open-ended "poll until". A ticket
+interval and a ceiling ("every 30 seconds for up to 30 minutes"), never an open-ended "poll until". A pull request
+on a host `gh` cannot serve is waited on with `mcp__meldom__pull_request_watch`, which wakes the chat. A ticket
 read asks `ticket_view` for `response_format: "detailed"` and pages the body by `next_body_cursor`, so a long
 spec is never read trimmed.
 
@@ -317,7 +318,9 @@ Global rule 1 only: `template.sh`'s header names `/meldom:wizard`.
 
 ### writing-for-agents (`productivity/writing-for-agents`)
 
-No divergence.
+- `SKILL-MECHANICS.md`: the user-invoked mechanics also set `policy.allow_implicit_invocation: false` in
+  `agents/openai.yaml`. Codex does not read `disable-model-invocation`, so a skill written with the flag alone still
+  fires by itself there. It sits in upstream's sentence, not in `## On Meldom`, because both settings are one step.
 
 ## Tombstones
 

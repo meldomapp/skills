@@ -33,11 +33,12 @@ When genuinely ambiguous, prefer `fix` > `feat` > `refactor`.
 
 ## Ticket ID Rules
 
-Extract from branch using `[A-Z]+-[0-9]+`. Never write empty parens.
+The id comes from the branch, or from the chat's tickets when the branch has none ([how](../SKILL.md#phase-1--read-git-state)). Never write empty parens.
 
 ```
-BA-1121-add-auth  ->  feat(BA-1121): add JWT auth
-add-dark-mode     ->  feat: add dark mode toggle
+BA-1121-add-auth                            ->  feat(BA-1121): add JWT auth
+worktree-ba-1121-add-auth, chat on BA-1121  ->  feat(BA-1121): add JWT auth
+add-dark-mode, chat on no ticket            ->  feat: add dark mode toggle
 ```
 
 ## Multi-File Changes
