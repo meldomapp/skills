@@ -3,6 +3,16 @@
 All notable changes to the `meldom` plugin. The version is the one both manifests carry, and every release is
 tagged `v<version>`.
 
+## Unreleased
+
+- `merge-worktree` lands on any host. Where `gh` cannot serve the remote it merges through Meldom's pull request
+  tools, and with no sign-in for the host, or a Meldom without those tools, it merges in the worktree and pushes the
+  base branch. Its removal steps match what `worktree_remove` answers.
+- `ship` follows the card's "Move to a new branch" and "open pull request" choices, for whole-file and patch ships,
+  and takes the ticket from the chat when the branch name has none.
+- `implement` and `implement-spec` name tickets by key in every ticket call.
+- `writing-for-agents` sets the Codex policy that keeps a user-invoked skill from firing by itself.
+
 ## 1.0.23
 
 - `ship` marks a check as failed only when the change broke it or may have. A check that was not run, or a failure

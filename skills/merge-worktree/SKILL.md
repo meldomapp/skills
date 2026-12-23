@@ -52,7 +52,7 @@ git rev-parse --show-toplevel && git rev-parse --git-common-dir --git-dir && git
 
 - **Confirm this IS a worktree**: `--git-common-dir` differs from `--git-dir`. If they match, this is the main checkout — stop and say so.
 - **Superrepo**: `.gitmodules` present at toplevel. If so, list every submodule whose checked-out commit differs from the recorded pointer: `git submodule status --recursive | awk '$1 ~ /^[+-]/ {print $2}'`.
-- **Remote per repo**: `git remote get-url origin`. A `github.com` URL with `gh auth status` succeeding → the **remote path** (Phase 3). A **local filesystem path** → the [local-origin path](#local-origin-submodules). Nothing at all → the [no-remote path](#no-remote-path).
+- **Remote per repo**: `git remote get-url origin`. A `github.com` URL with `gh auth status` succeeding → the **remote path** (Phase 3). Any other URL → Phase 3 through [Meldom's pull request tools](#a-host-gh-cannot-serve). A **local filesystem path** → the [local-origin path](#local-origin-submodules). Nothing at all → the [no-remote path](#no-remote-path).
 - **Original branch** (what this lands into): `git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main` → `master` → `develop`.
 
 ## Phase 2 — Commit and push
@@ -64,7 +64,7 @@ One repo at a time, **every changed submodule before the superrepo** — a point
 
 ## Phase 3 — Merge
 
-Remote path, per repo:
+Remote path, per repo (without `gh`, the [other-host steps](#a-host-gh-cannot-serve) replace these commands and the rules below still hold):
 
 ```bash
 gh pr create --base <original-branch> --head <branch>    # or reuse the open one
@@ -127,24 +127,21 @@ Removal goes through the `worktree_remove` MCP tool (`mcp__meldom__worktree_remo
 
 **Never `git worktree remove`, forced or not, in any form.** `--force` is what a worktree with submodules needs (git refuses outright once submodules are initialized), and it deletes each submodule's own git dir — the only copy of any submodule commit that has not reached the main checkout. The tool instead fetches every submodule's HEAD into the main checkout first, verifies it is reachable, removes the worktree, deletes its branch, and confirms both are gone.
 
-The tool's own `force: true` is a different thing and is safe: it waives only the requirement that this chat OWN the worktree, so a chat asked to clean up a sibling worktree can. It never waives a safety check — dirty work, unsafe submodule state and local-only commits refuse with it set exactly as without it. Use it when the answer says this chat does not own the target; do not reach for raw git.
-
 Read the answer's `status`:
 
 - **`removed`** → the worktree and its branch are gone. Note whether the answer reports `merged: true`, and continue to Phase 6.
 - **`scheduled`** → everything landed, and the chat asking is still standing in that directory, so the app clears it when this turn goes idle. Continue to Phase 6 and say plainly that the directory goes at the idle boundary rather than reporting it already gone. Nothing retries that cleanup if the app restarts first, so if you later see the directory still on disk, call `worktree_remove` again — it is idempotent.
-- **`live`** → a chat is still attached; the answer's `blockers` name which. Close it and call again.
-- **`commands-running`** → the answer lists the running commands. Stop them, then call again.
+- **`live`** → a chat process still runs in that worktree. Ask the user to close it, then call again.
 - **`not-found`** → you passed the wrong target. Correct it and call again.
 - **`git-failed`** → read the answer's `error` and its `proof`:
-  - `proof: 'local-only'` is **the one stop**. The branch has commits on no ref that survives the removal (they are listed in `localOnlyCommits`), so removing would destroy the only copy. Report the error verbatim and stop. Never work around it with raw git, and never force.
+  - `proof: 'local-only'` is **the one stop**. The branch has commits on no ref that survives the removal (they are listed in `localOnlyCommits`), so removing would destroy the only copy. Report the error verbatim and stop. Never work around it with raw git.
   - Any other `git-failed` is a pause: fix exactly what the error names — uncommitted work goes back through Phase 2 — then call again.
 
-A refusal can also come back as a tool error rather than a status (an unmanaged worktree, a target that is not Meldom's, no verified authority). Report those verbatim and stop; they are for the user to resolve, not for you to route around.
+A refusal can also come back as a tool error rather than a status. When it names another `worktree_remove` call to make, a wrong target (`mcp__meldom__worktree_list` has the right one) or a command still running there, act on that and call again. Report any other verbatim and stop, a worktree outside Meldom's folders included; those are for the user to resolve, not for you to route around.
 
 ## Phase 6 — Delete the remote branch
 
-Only after the PR reports `state: MERGED`, removal succeeded or was scheduled, **and that removal answer reports `merged: true`**:
+Only after the PR reports `state: MERGED` (or the base push succeeded, where there was no PR), removal succeeded or was scheduled, **and that removal answer reports `merged: true`**:
 
 ```bash
 git push origin --delete <worktree-branch>
@@ -198,15 +195,39 @@ gh pr merge <number> --merge && gh pr view <number> --json state
 git -C <main-checkout>/<submodule-path> pull --ff-only
 ```
 
+Where `gh` cannot serve that remote, replace steps 4 and 5 with `git -C <main-checkout>/<submodule-path> push origin <submodule-branch>`: step 3 already made the merge commit on that branch. Someone pushed first → `git -C <main-checkout>/<submodule-path> pull --no-rebase`, then push again.
+
 Then realign the worktree's own submodule checkout to that merged head (Phase 3's realign block) before staging the pointer, and delete `worktree-landing-<sha>` on the remote in Phase 6.
 
 **You are the only thing that collects that branch.** Nothing sweeps it later, so a landing abandoned between this merge and Phase 6 leaves it on the remote for good. If you find one from an earlier run (`git -C <main-checkout>/<submodule-path> ls-remote --heads origin 'worktree-landing-*'`), delete it once you confirm its tip is already contained in the base branch.
 
 Confirm before moving on: `git -C <main-checkout>/<submodule-path> symbolic-ref -q HEAD` prints a branch (not empty), and `git -C <main-checkout>/<submodule-path> log --oneline -1 <submodule-branch>` shows the merge.
 
+## A host `gh` cannot serve
+
+GitLab, Bitbucket, Azure DevOps, a self-hosted server, or GitHub with no `gh` sign-in. Merge through Meldom's tools:
+
+1. **Open** — `mcp__meldom__pull_request_create({ "checkout": "<absolute root of this repo in the worktree>", "head": "<branch>", "base": "<original-branch>", "title": "…", "body": "…" })` returns the pull request's `id`. One already open for the branch → take its `id` from `mcp__meldom__pull_request_list`.
+2. **Read** — `mcp__meldom__pull_request_read({ "id": "<id>", "refresh": true })` gives `head_sha` and `blockers`, what stops the merge now.
+3. **Merge** — `mcp__meldom__pull_request_merge({ "id": "<id>", "method": "merge", "expected_head": "<head_sha>" })`. Always pass `method`: without it the user's default applies, which can be a squash. "The head is now X, not Y" → read again, then merge.
+4. **Blocked by checks or a review** → the same merge call with `"auto": true`. Not merged by it → `mcp__meldom__pull_request_watch({ "ref": "<id>" })`, then end the turn. The watch wakes this chat when a check fails, the checks pass, it conflicts or it merges: fix what it names, and on a host with no auto-merge call the merge again once `blockers` is empty.
+5. **Confirm** — `pull_request.state` reads `merged`; this is Phase 3's `state: MERGED`.
+
+**No such tools in this Meldom, no sign-in for the host, or a host Meldom does not know** → merge inside the worktree's repo and push the base branch yourself, so the landing reaches the remote:
+
+```bash
+git fetch origin
+git checkout --detach origin/<original-branch>            # the branch itself is checked out in the main checkout
+git merge --no-ff -m "Merge branch '<branch>'" <branch>   # conflict -> resolve it, then carry on
+git push origin HEAD:refs/heads/<original-branch>         # someone pushed first -> run this block again
+git checkout <branch>
+```
+
+A push the host refuses because the base branch is protected → tell the user to sign in to that host in Meldom (Settings → Integrations) or to merge the pushed branch there, and carry on when they answer.
+
 ## No-remote path
 
-No `origin` at all for a repo, or one `gh` cannot serve: land it locally with a merge commit instead of Phase 3.
+No `origin` at all for a repo: land it locally with a merge commit instead of Phase 3.
 
 ```bash
 # from the main checkout — <original-branch> is checked out THERE, never inside the worktree
@@ -225,7 +246,6 @@ A superrepo on the remote path with a submodule that has **no shared remote at a
 | Trap                                                       | Fix                                                                                                                            |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `git worktree remove` in any form                          | Never. `worktree_remove` is the only removal path — git's `--force` destroys submodule commits that reached no remote          |
-| `worktree_remove` says this chat does not own the target   | Retry the same call with `force: true` — it waives ownership only, never a safety check                                        |
 | Pointer bump before the submodule reaches its remote       | Land every submodule fully (Phases 2–3) before touching the superrepo                                                          |
 | Stale submodule SHA in the worktree                        | Fetch and check out the merged remote head in the worktree's submodule before staging the pointer                              |
 | The shared submodule checkout comes back detached          | Something ran a recursive submodule update in the main checkout. Check out its branch and pull, never that                     |
@@ -235,7 +255,7 @@ A superrepo on the remote path with a submodule that has **no shared remote at a
 | `gh pr merge` blocked by required checks                   | Queue with `--auto`, wait on `gh pr checks --watch --fail-fast --required`. Never force past a required check                  |
 | `git checkout <original-branch>` fails inside the worktree | Git refuses a branch already checked out elsewhere — merge from the main checkout instead                                      |
 | `ship_review` fails with an error                          | Follow `meldom:ship`'s rule: retry the card when it was retracted or the request died. Raw `git commit` is never the way past |
-| Remote branch deleted too early                            | Only after MERGED, a successful removal, AND `merged: true`. Otherwise it is the only durable copy                             |
+| Remote branch deleted too early                            | Only after the merge is confirmed, a successful removal, AND `merged: true`. Otherwise it is the only durable copy             |
 
 ## Edge cases
 

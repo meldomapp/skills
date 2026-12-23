@@ -27,9 +27,11 @@ git status --short && git branch --show-current && git rev-parse --show-toplevel
 
 Check for dangerous files: `.env`; `.env.*` except the safe template names below; `*.pem`; `*.key`; `id_rsa`; `id_ed25519`; `credentials.json`; `secrets.json`. `.env.example`, `.env.sample` and `.env.template` are safe names — do not flag them by name alone, but read their changed content and stop if it holds a real secret.
 
-Extract: branch, ticket id (from the branch's `[A-Z]+-[0-9]+`), changed files, dangerous files, repo root, and a proposed branch name when the current one needs the repair below.
+Extract: branch, ticket id, changed files, dangerous files, repo root, and a proposed branch name when the current one needs the repair below.
 
-**Branch format:** `TICKET-123-short-desc` — no `feature/`, `bug/`, `hotfix/` or `worktree-` prefix. If the current branch does not match and a ticket id is extractable, derive the proposed name from the diff intent, put the rename on the card, and change nothing before confirmation. Rename locally as the first step of the confirmed chain. Leave an already-pushed old remote branch intact and say so; deleting that ref needs its own explicit request.
+**Ticket id:** the branch's `[A-Z]+-[0-9]+`. When the branch has none (Meldom's own worktree branches are lowercase), call `mcp__meldom__conversation_status` and use the key of the ticket this change is for, from `home_ticket` or `tickets`. No ticket there covers this change → there is no ticket.
+
+**Branch format:** `TICKET-123-short-desc` — no `feature/`, `bug/`, `hotfix/` or `worktree-` prefix. If the current branch does not match and its own name holds the ticket id, derive the proposed name from the diff intent, put the rename on the card, and change nothing before confirmation. Rename locally as the first step of the confirmed chain. Leave an already-pushed old remote branch intact and say so; deleting that ref needs its own explicit request.
 
 **Stop if:** dangerous files found | no changes | detached HEAD | `--mine` filters to an empty set. This runs before any card can appear.
 
@@ -73,7 +75,7 @@ Call `ship_review` (`mcp__meldom__ship_review`) instead of running git directly:
 - `branch` / `remote` — the current branch and its remote (`origin` unless the branch tracks another).
 - `root` — the Phase 1 toplevel, the absolute path the `files` paths are relative to.
 
-The call blocks until a person decides on the card, which can take many minutes, and only then returns `{ outcome, selectedFiles, selectedAllProposed, message, push }`, plus `baseCommit` in patch mode. Keep it open and never end your turn while it waits: ending the turn takes the card back, nothing is committed, and the card has to be shown again. In Codex code mode the `exec` cell yields while the call still runs; keep calling `wait` on that cell until it returns, which it does within four hours at most, and write no final message before then.
+The call blocks until a person decides on the card, which can take many minutes, and only then returns `{ outcome, selectedFiles, selectedAllProposed, message, push }`, plus `baseCommit` in patch mode, `newBranch` when the user moved the commit to a new branch, and `openPullRequest: true` when they asked for a pull request. Keep it open and never end your turn while it waits: ending the turn takes the card back, nothing is committed, and the card has to be shown again. In Codex code mode the `exec` cell yields while the call still runs; keep calling `wait` on that cell until it returns, which it does within four hours at most, and write no final message before then.
 
 ### `confirmed`
 
@@ -83,7 +85,7 @@ Under `--mine` only, one check before staging: compare `selectedFiles` against y
 
 **When the proposal carries patches:** follow [Commit approved patches](references/partial-staging.md). Never run `git add <selectedFiles>` for a patch-mode card. After its commit and push steps, report the receipt below.
 
-**For whole-file review:** run ONE chained command. With a confirmed rename, prepend `git branch -m '<new-name>' &&` and use the new name as the receipt destination:
+**For whole-file review:** run ONE chained command. With `newBranch`, prepend `git switch -c '<newBranch>' &&`; otherwise, with a confirmed rename, prepend `git branch -m '<new-name>' &&`. Either way the new name is the receipt destination:
 
 ```bash
 git add -- <selectedFiles...> \
@@ -107,6 +109,8 @@ When `selectedAllProposed` is false the approved set is smaller than the list yo
 
 Once git succeeds, call `ship_receipt` (`mcp__meldom__ship_receipt`) with `{ hash, subject, pushed, destination }`: `hash` from `git rev-parse --short HEAD`, `subject` the commit's first line, `pushed` mirroring `decision.push`, `destination` the `remote/branch` string when pushed else `''`. It never parks — it reports a fact — and it lets the card settle from "Shipping…" to the receipt row.
 
+With `openPullRequest: true`, then open it with `mcp__meldom__pull_request_create({ "checkout": "<root>", "head": "<branch>", "title": "…", "body": "…" })`, the body written by the `meldom:pr` skill. If the call fails, the commit and push still stand: report its error with the receipt.
+
 ### `cancelled`
 
 Stop immediately. Touch nothing: no add, no commit, no push, no `ship_receipt`. Output `Ship - Stopped: user cancelled`. A `cancelled` always means a human chose it — every way the card can fail to reach someone fails the tool call instead.
@@ -124,9 +128,9 @@ This is not a decision and not a licence to ship another way. **Never run `git a
 
 ## Output
 
-`Ship - Done: Committed: <subject> | Pushed: <remote/branch> | Files: N`, or `Ship - Stopped: <reason>`. Repeat each Phase 3 note under it.
+`Ship - Done: Committed: <subject> | Pushed: <remote/branch> | Files: N`, plus ` | PR: <url>` when you opened one, or `Ship - Stopped: <reason>`. Repeat each Phase 3 note under it.
 
-After a successful push, offer to open a PR.
+After a successful push without `openPullRequest`, offer to open a PR.
 
 ## Gotchas
 
