@@ -1,13 +1,13 @@
 name: validate
 
-# A public repository's minutes are free, so main is checked on every push too: it also takes direct commits.
+# Every push to main, which also takes direct commits: a public repository's minutes are free. A pull request merges on a
+# green `node scripts/validate.mjs` on the machine that made it (README.md, Contributing).
 on:
   push:
     branches: [main]
-  pull_request:
 
 concurrency:
-  group: validate-${{ github.event.pull_request.number || github.ref }}
+  group: validate-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

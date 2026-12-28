@@ -101,13 +101,13 @@ sync tell a real upstream change from a deliberate local edit, instead of guessi
 
 ## Contributing
 
-`node scripts/validate.mjs` is what CI runs. It checks that the three manifests (Claude's and Codex's
+`node scripts/validate.mjs` is what CI runs on every push to `main`; no CI runs on a pull request. It checks that the three manifests (Claude's and Codex's
 `plugin.json`, and OpenCode's `package.json`) parse and agree on name and version, that both marketplace
 files reference the plugin, that every `skills/<name>/SKILL.md` declares a `description` and a `name` equal to
 its folder, and that every skill carries an `agents/openai.yaml` whose
 Codex policy agrees with the Claude `disable-model-invocation` flag. It also checks that every skill has a row
 in the table above, an entry in the `ask-meldom` map, and a section in [PORTING.md](PORTING.md). Run it before
-opening a pull request.
+merging a pull request, which waits for a green one.
 
 ## Credits
 
