@@ -47,4 +47,4 @@ Used by `/meldom:wayfinder`. The **map** is a single ticket with **child** ticke
 - **Blocking**: Meldom's native `blocked_by` edges. Create several children with `mcp__meldom__ticket_batch_create` and wire their edges in the same call with `blocked_by_index`; add an edge later with `mcp__meldom__ticket_update` and `blocked_by` (it replaces the whole array). A ticket is unblocked when every blocker is `done` or `closed`.
 - **Frontier query**: `mcp__meldom__ticket_list({ "parent_id": "<map>", "unblocked": true })`, dropping any ticket already `in_progress`; first in map order wins.
 - **Claim**: `mcp__meldom__ticket_update` to `in_progress`, the session's first write.
-- **Resolve**: `mcp__meldom__comment_create` with the answer, then `mcp__meldom__ticket_update` to `done`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Resolve**: `mcp__meldom__comment_create` with the answer, then `mcp__meldom__ticket_update` to `done`, then add a context pointer (gist + link) under the map's `## Decisions so far` heading.

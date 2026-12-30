@@ -3,8 +3,23 @@
 All notable changes to the `meldom` plugin. The version is the one both manifests carry, and every release is
 tagged `v<version>`.
 
-## Unreleased
+## 1.0.24
 
+- Synced to mattpocock/skills `558baad`. `code-review` reads uncommitted and new files by default and no longer caps
+  its reports at 400 words. `implement` fetches a ticket's spec with the ticket and calls `tdd` before it changes
+  behaviour; it now commits the work before `code-review` and commits the review's fixes on top. `implement-spec` does
+  the same in a shared checkout, delegates debugging too, and rewrites the PR body and comments the review reports on
+  it before marking it ready, and moves each ticket to `done` with or without a PR. `grilling` no longer tells the
+  agent to keep asking while a sub-agent explores, and ends only once every fact is looked up. `domain-modeling`
+  qualifies generic nouns, bolds glossary terms inside definitions, and replaces an outdated ADR with a new one.
+  `wayfinder` pairs every research ticket with a grilling ticket and keeps a map open until **Not yet specified** is
+  empty, and files each decision under the map's `## Decisions so far` heading. `tdd` names mock drift. `handoff`
+  dates the document. `prototype` always reads its branch file. `improve-codebase-architecture` loads
+  `domain-modeling` before grilling, and its report uses Mermaid's strict mode. `teach` cites only pages it opened,
+  and its unused `GLOSSARY-FORMAT.md` is gone. `to-tickets` names the parent's title. `retro` applies the writing
+  style guide to steering files only. `setup-matt-pocock-skills` offers a glossary map by bounded context, renames
+  only a `CONTEXT.md` that is a glossary, and points GitLab repos at `pr`. `wizard` runs on terminals without dim text
+  and asks again for a saved `.env` value it can't decode.
 - `merge-worktree` lands on any host. Where `gh` cannot serve the remote it merges through Meldom's pull request
   tools, and with no sign-in for the host, or a Meldom without those tools, it merges in the worktree and pushes the
   base branch. Its removal steps match what `worktree_remove` answers.
