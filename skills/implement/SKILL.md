@@ -5,19 +5,19 @@ description: "Implement a piece of work based on a spec or set of tickets. Use w
 
 Implement the work described by the user in the spec or tickets.
 
-If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
+If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Call the Skill tool with "meldom:tdd" where possible, at pre-agreed seams.
+Before you change behaviour, call the Skill tool with "meldom:tdd".
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-Once done, call the Skill tool with "meldom:code-review" to review the work.
+Once done, commit your work to the current branch.
 
-Commit your work to the current branch.
+Then call the Skill tool with "meldom:code-review" to review all commits made in this session. Commit any fixes on top.
 
 ## On Meldom
 
-- **Review the whole run, then commit.** Capture `git rev-parse HEAD` before building. After all tickets supplied to this run are implemented, run the final checks and call `meldom:code-review` against that captured commit, covering every ticket together. Fix findings, rerun affected checks and review until there are no findings. Then commit through `meldom:ship`.
+- **Commit the whole run, then review it.** Capture `git rev-parse HEAD` before building. After all tickets supplied to this run are implemented and the final checks pass, commit through `meldom:ship`. Then call `meldom:code-review` against that captured commit, covering every ticket together. Fix findings, rerun affected checks and review until there are no findings, then commit the fixes through `meldom:ship` as one commit on top.
 - **Claim before building.** Move the ticket you are about to build, and its parent spec, to `in_progress` with `mcp__meldom__ticket_batch_update`, keyed by each ticket's key (`KEY-42`). Work on one child ticket at a time; its parent stays `in_progress` through final review.
 - **Report progress.** On the first pass, send one plan with exactly one step per ticket, each its ticket's key and sized `S`, `M` or `L`: `mcp__meldom__progress({ "goal": "<spec title>", "plan": ["KEY-42:M"] })`. Moving a ticket to `done` marks its step done, so send no `done` for it. Send `{ "add": ["KEY-43:S"] }` for each ticket added later, and `{ "finish": true }` with the run's last tool call. If the tool is not there after one search, skip every progress call silently.
 - **Mark each ticket done as it passes.** The moment a ticket's acceptance criteria pass, `mcp__meldom__ticket_update` it to `done` with a `reason`, then claim the next one.

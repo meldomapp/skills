@@ -9,7 +9,7 @@ You don't remember every skill, so ask.
 
 Before stating what a skill does or recommending a step be skipped, read that skill's SKILL.md: the summaries here are for orientation only.
 
-A **flow** is a path through the skills. Most paths run along one **main flow**, and two **on-ramps** merge onto it. Everything else is standalone, or a vocabulary layer that runs underneath.
+A **flow** is a path through the skills. Most paths run along one **main flow**, and three **on-ramps** merge onto it. Everything else is standalone, or a vocabulary layer that runs underneath.
 
 ## The main flow: idea → ship
 
@@ -22,7 +22,7 @@ The route most work travels. You have an idea and want it built.
    - **`/meldom:handoff`** back what you learned, and reference it from the original idea thread.
 3. **Branch: is this a multi-session build?**
    - **Yes** → **`/meldom:to-spec`** (turn the thread into a spec), then **`/meldom:to-tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. Then work the tickets one of two ways:
-     - **`/meldom:implement`** per ticket, **`/clear`ing context between each one**. The edges become native blocking links on the Meldom board, so any ticket whose blockers are done can be grabbed. Each ticket is self-contained, so the last one's context is disposable.
+     - **`/meldom:implement`** per ticket, **`/clear`ing context between each one**. The edges become native blocking links on the Meldom board, so any ticket whose blockers are done can be grabbed. Each run needs only its ticket and the spec, so the last one's context is disposable.
      - **`/meldom:implement-spec`** for the whole spec in one run. It reads the tickets as a **task graph**, runs implementer subagents across the ready **frontier** in parallel, and lands everything on one **integration branch**. Reach for it when you'd rather orchestrate the build than drive each ticket yourself.
    - **No** → **`/meldom:implement`** right here, in the same context window.
 
@@ -34,7 +34,7 @@ The route most work travels. You have an idea and want it built.
 
 ### Context hygiene
 
-Keep steps 1–3 in **one unbroken context window** (don't compact or clear until after `/meldom:to-tickets`) so the grilling, spec, and tickets all build on the same thinking. Each `/meldom:implement` then starts fresh, working from the ticket. Run `/meldom:retro` in the session it's looking back on, before you clear; after clearing, point it at that session's log instead.
+Keep steps 1–3 in **one unbroken context window** (don't compact or clear until after `/meldom:to-tickets`) so the grilling, spec, and tickets all build on the same thinking. Each `/meldom:implement` then starts fresh, working from the ticket and its spec. Run `/meldom:retro` in the session it's looking back on, before you clear; after clearing, point it at that session's log instead.
 
 The limit on this is the **[smart zone](https://www.aihero.dev/ai-coding-dictionary/smart-zone)**: the window (~150k tokens on state-of-the-art models) within which the model still reasons sharply. If a session approaches it before `/meldom:to-tickets`, don't push on degraded; `/compact` at the nearest phase boundary and carry on (see Phase boundaries).
 
@@ -99,6 +99,6 @@ Off the main flow entirely.
 
 Skills this plugin adds beside upstream's:
 
-- **`/meldom:ship`** is how work commits from a Meldom chat: it writes the commit message and parks on the **ship review card** for your approval before it stages, commits and pushes. It closes step 3 of the main flow.
+- **`/meldom:ship`** is how work commits from a Meldom chat: it writes the commit message and parks on the **ship review card** for your approval before it stages, commits and pushes. Step 3 of the main flow commits through it.
 - **`/meldom:merge-worktree`** lands work that lived in a worktree end to end instead: ship, push, merge, pull the main checkout, and remove the worktree through `worktree_remove`.
 - **`/meldom:security-audit`** (codebase health) audits a codebase for exploitable security weaknesses, or checks that a security fix is complete.
